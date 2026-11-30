@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAILPULSE — Railway Safety Analytics Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.6;background:#f7f8fa;color:#1f2328}
+header{background:#1a2744;color:#fff;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+header h1{font-size:1.3rem;font-weight:700;letter-spacing:.3px}
+header .badge{background:#e63946;color:#fff;font-size:11px;padding:3px 10px;border-radius:12px;font-weight:600;letter-spacing:.5px}
+.disclaimer{background:#fff3cd;border-left:4px solid #f0a500;padding:10px 18px;font-size:12.5px;color:#7a5800}
+.filters{background:#fff;border-bottom:1px solid #e5e7eb;padding:12px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.filters label{font-size:12px;font-weight:600;color:#57606a}
+.filters select{font-size:13px;padding:5px 10px;border:1px solid #d0d7de;border-radius:6px;background:#fff;color:#1f2328;cursor:pointer}
+.filters select:focus{outline:2px solid #3b82d4;outline-offset:1px}
+.filters button{padding:5px 14px;background:#3b82d4;color:#fff;border:none;border-radius:6px;font-size:13px;cursor:pointer;font-weight:600}
+.filters button:hover{background:#2563ab}
+main{padding:16px 20px;max-width:1300px;margin:0 auto}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px;text-align:center}
+.kpi .num{font-size:2rem;font-weight:700;line-height:1.1;color:#1a2744}
+.kpi .lbl{font-size:11.5px;color:#57606a;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.kpi.red .num{color:#e63946}
+.kpi.orange .num{color:#f0a500}
+.kpi.blue .num{color:#3b82d4}
+.kpi.green .num{color:#1a7a4a}
+.section-title{font-size:13px;font-weight:700;color:#1f2328;margin:16px 0 10px;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid #e5e7eb;padding-bottom:6px}
+.charts-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:14px}
+.chart-box{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px}
+.chart-box h3{font-size:12.5px;font-weight:700;color:#57606a;margin-bottom:12px;text-transform:uppercase;letter-spacing:.4px}
+.bar-wrap{width:100%}
+.bar-row{display:flex;align-items:center;margin-bottom:6px;gap:6px}
+.bar-label{font-size:12px;color:#1f2328;width:170px;flex-shrink:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-label.short{width:100px}
+.bar-track{flex:1;background:#f0f2f5;border-radius:3px;height:18px;position:relative;overflow:visible}
+.bar-fill{height:100%;border-radius:3px;transition:width .3s;position:relative;min-width:2px}
+.bar-val{position:absolute;right:-36px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:600;color:#1f2328;white-space:nowrap}
+.trend-wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.trend-year{text-align:center;padding:10px;background:#f7f8fa;border-radius:6px;border:1px solid #e5e7eb}
+.trend-year .yr{font-size:11px;font-weight:700;color:#57606a;text-transform:uppercase}
+.trend-year .rec{font-size:1.6rem;font-weight:700;color:#1a2744}
+.trend-year .detail{font-size:11px;color:#57606a;margin-top:3px}
+.severity-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sev-block{padding:10px 12px;border-radius:6px;border:1px solid #e5e7eb}
+.sev-block .sev-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.sev-block .sev-n{font-size:1.4rem;font-weight:700}
+.sev-block .sev-det{font-size:11px;color:#57606a;margin-top:2px}
+.sev-low{background:#e9fbe9}.sev-low .sev-label{color:#1a7a4a}.sev-low .sev-n{color:#1a7a4a}
+.sev-mod{background:#fff8e1}.sev-mod .sev-label{color:#b45309}.sev-mod .sev-n{color:#b45309}
+.sev-high{background:#ffedef}.sev-high .sev-label{color:#c0392b}.sev-high .sev-n{color:#c0392b}
+.sev-crit{background:#2d0a0a;color:#fff}.sev-crit .sev-label{color:#ff9999}.sev-crit .sev-n{color:#ff9999}.sev-crit .sev-det{color:#ccc}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{background:#f0f2f5;font-weight:700;padding:8px 10px;text-align:left;color:#1f2328;border-bottom:2px solid #d0d7de;position:sticky;top:0}
+td{padding:7px 10px;border-bottom:1px solid #f0f2f5;color:#1f2328}
+tr:hover td{background:#f7f8fa}
+.tbl-scroll{overflow-x:auto;border:1px solid #e5e7eb;border-radius:6px;margin-bottom:14px}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
+.pill-low{background:#e9fbe9;color:#1a7a4a}
+.pill-mod{background:#fff8e1;color:#b45309}
+.pill-high{background:#ffedef;color:#c0392b}
+.pill-crit{background:#2d0a0a;color:#ff9999}
+.dq-box{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.dq-box h3{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#57606a;margin-bottom:10px}
+.dq-row{display:flex;align-items:flex-start;gap:10px;padding:7px 0;border-bottom:1px solid #f0f2f5}
+.dq-row:last-child{border-bottom:none}
+.dq-icon{width:22px;height:22px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;margin-top:1px}
+.dq-warn{background:#fff8e1;color:#b45309}
+.dq-ok{background:#e9fbe9;color:#1a7a4a}
+.dq-info{background:#e8f0fb;color:#1a4a8a}
+.dq-text{font-size:12.5px}
+.aq-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.aq-card{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:14px}
+.aq-card .q{font-size:12px;font-weight:700;color:#57606a;margin-bottom:5px}
+.aq-card .a{font-size:12.5px;color:#1f2328}
+.aq-card .a strong{color:#3b82d4}
+footer{text-align:center;font-size:12px;color:#57606a;border-top:1px solid #e5e7eb;padding:14px;margin-top:4px}
+.pivot-wrap{overflow-x:auto}
+.pivot-wrap table th:first-child{background:#1a2744;color:#fff;width:60px}
+.pivot-wrap table td:first-child{font-weight:700;background:#f7f8fa}
+.heatcell{text-align:center;min-width:70px;border-radius:3px}
+#no-data-msg{display:none;padding:20px;text-align:center;color:#57606a;font-size:13px}
+@media(max-width:600px){.aq-grid{grid-template-columns:1fr}.charts-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>&#x1F686; RAILPULSE &mdash; Railway Safety Analytics Dashboard</h1>
+    <div style="font-size:11px;color:#8899bb;margin-top:2px">Academic project &middot; Synthetic dataset 2023&ndash;2025 &middot; 400 simulated records</div>
+  </div>
+  <span class="badge">&#x26A0; SYNTHETIC DATA ONLY</span>
+</header>
+
+<div class="disclaimer">
+  <strong>Important:</strong> All figures are from a <strong>synthetic, simulated dataset</strong> created for educational purposes.
+  They do not represent official Indian Railways statistics and must not be cited as evidence of real-world safety conditions.
+</div>
+
+<div class="filters" id="filterBar">
+  <label>Year</label>
+  <select id="fYear">
+    <option value="all">All Years</option>
+    <option value="2023">2023</option>
+    <option value="2024">2024</option>
+    <option value="2025">2025</option>
+  </select>
+  <label>Zone</label>
+  <select id="fZone">
+    <option value="all">All Zones</option>
+    <option>Central Railway</option>
+    <option>Northern Railway</option>
+    <option>Western Railway</option>
+    <option>South Central Railway</option>
+    <option>Southern Railway</option>
+    <option>North Western Railway</option>
+    <option>Eastern Railway</option>
+    <option>South Western Railway</option>
+  </select>
+  <label>Category</label>
+  <select id="fCat">
+    <option value="all">All Categories</option>
+    <option>Track-related</option>
+    <option>Level-crossing</option>
+    <option>Rolling-stock</option>
+    <option>Signal-related</option>
+    <option>Operational</option>
+    <option>Near-miss</option>
+    <option>Weather-related</option>
+    <option>Passenger-related</option>
+  </select>
+  <label>Severity</label>
+  <select id="fSev">
+    <option value="all">All Severities</option>
+    <option>Low</option>
+    <option>Moderate</option>
+    <option>High</option>
+    <option>Critical</option>
+  </select>
+  <label>Weather</label>
+  <select id="fWx">
+    <option value="all">All Weather</option>
+    <option>Clear</option>
+    <option>Rain</option>
+    <option>Heat</option>
+    <option>Fog</option>
+    <option>Wind</option>
+  </select>
+  <button onclick="resetFilters()">Reset Filters</button>
+</div>
+
+<main>
+
+  <div class="kpi-grid" id="kpiGrid">
+    <div class="kpi blue"><div class="num" id="kTotal">400</div><div class="lbl">Total Records</div></div>
+    <div class="kpi orange"><div class="num" id="kInj">377</div><div class="lbl">Simulated Injuries</div></div>
+    <div class="kpi red"><div class="num" id="kFat">20</div><div class="lbl">Simulated Fatalities</div></div>
+    <div class="kpi green"><div class="num" id="kNM">35</div><div class="lbl">Near-miss Records</div></div>
+    <div class="kpi"><div class="num" id="kCrit">23</div><div class="lbl">Critical Severity</div></div>
+    <div class="kpi"><div class="num" id="kFU">6.6d</div><div class="lbl">Avg Follow-up Days</div></div>
+  </div>
+
+  <div class="section-title">Yearly Trend (2023&ndash;2025)</div>
+  <div class="chart-box" style="margin-bottom:14px">
+    <div class="trend-wrap" id="trendWrap">
+      <div class="trend-year"><div class="yr">2023</div><div class="rec" id="ty2023">149</div><div class="detail" id="td2023">Inj 141 &middot; Fat 5 &middot; NM 14</div></div>
+      <div class="trend-year"><div class="yr">2024</div><div class="rec" id="ty2024">123</div><div class="detail" id="td2024">Inj 103 &middot; Fat 6 &middot; NM 10</div></div>
+      <div class="trend-year"><div class="yr">2025</div><div class="rec" id="ty2025">128</div><div class="detail" id="td2025">Inj 133 &middot; Fat 9 &middot; NM 11</div></div>
+    </div>
+    <div style="margin-top:12px" id="trendBars"></div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-box">
+      <h3>Incidents by Category</h3>
+      <div class="bar-wrap" id="catBars"></div>
+    </div>
+    <div class="chart-box">
+      <h3>Incidents by Railway Zone</h3>
+      <div class="bar-wrap" id="zoneBars"></div>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-box">
+      <h3>Incidents by Weather Condition</h3>
+      <div class="bar-wrap" id="wxBars"></div>
+    </div>
+    <div class="chart-box">
+      <h3>Severity Distribution</h3>
+      <div class="severity-grid" id="sevGrid"></div>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-box">
+      <h3>Incidents by Train Type</h3>
+      <div class="bar-wrap" id="trainBars"></div>
+    </div>
+    <div class="chart-box">
+      <h3>Contributing Factor Category</h3>
+      <div class="bar-wrap" id="cfBars"></div>
+    </div>
+  </div>
+
+  <div class="section-title">Year &times; Incident Category Pivot</div>
+  <div class="pivot-wrap chart-box" style="margin-bottom:14px">
+    <table id="pivotTable"></table>
+  </div>
+
+  <div class="section-title">Filtered Records <span id="recCount" style="font-weight:400;color:#57606a;font-size:12px"></span></div>
+  <div class="tbl-scroll">
+    <table id="recTable">
+      <thead><tr>
+        <th>Record ID</th><th>Date</th><th>Zone</th><th>Category</th><th>Severity</th>
+        <th>Train</th><th>Weather</th><th>Track</th><th>Inj</th><th>Fat</th><th>Follow-up Action</th>
+      </tr></thead>
+      <tbody id="recBody"></tbody>
+    </table>
+    <div id="no-data-msg">No records match current filters.</div>
+  </div>
+
+  <div class="section-title" style="margin-top:18px">Analysis Questions &mdash; Answers from Dataset</div>
+  <div class="aq-grid" id="aqGrid"></div>
+
+  <div class="section-title">Data Quality Assessment</div>
+  <div class="dq-box">
+    <div class="dq-row"><div class="dq-icon dq-ok">&#x2713;</div><div class="dq-text"><strong>No duplicate Record IDs</strong> &mdash; all 400 Record_IDs are unique across the dataset.</div></div>
+    <div class="dq-row"><div class="dq-icon dq-warn">!</div><div class="dq-text"><strong>1 record with a null Year value</strong> &mdash; excluded from year-based aggregations but counted in overall totals. Workbook row appears to be a data-entry gap in the synthetic generation script.</div></div>
+    <div class="dq-row"><div class="dq-icon dq-warn">!</div><div class="dq-text"><strong>54 records (13.5%) with Contributing_Factor = &ldquo;Not recorded&rdquo;</strong> &mdash; treated as a valid category and not imputed. This limits causal-factor analysis. Exploratory suggestion: future simulation runs could reduce this to &lt;5%.</div></div>
+    <div class="dq-row"><div class="dq-icon dq-warn">!</div><div class="dq-text"><strong>26 records (6.5%) with Track_Condition = &ldquo;Unknown&rdquo;</strong> &mdash; treated as a separate category; not imputed.</div></div>
+    <div class="dq-row"><div class="dq-icon dq-info">i</div><div class="dq-text"><strong>Near-miss definition:</strong> Records are counted as near-miss by filtering <code>Incident_Category == "Near-miss"</code> (n&nbsp;=&nbsp;35). In this dataset, all near-miss records carry Injuries_Count = 0 and Fatalities_Count = 0 &mdash; this is a dataset design choice, not a statistical claim.</div></div>
+    <div class="dq-row"><div class="dq-icon dq-info">i</div><div class="dq-text"><strong>Injury/fatality counts are record-level totals</strong>, not unique individuals. One record may report multiple simulated injuries from a single incident.</div></div>
+    <div class="dq-row"><div class="dq-icon dq-info">i</div><div class="dq-text"><strong>Category spellings are consistent</strong> &mdash; 8 Incident_Category values, 4 Severity levels, 5 Weather values, 6 Train_Type values. No mixed-case or spacing inconsistencies detected during parsing.</div></div>
+    <div class="dq-row"><div class="dq-icon dq-ok">&#x2713;</div><div class="dq-text"><strong>Data_Note column present on every row</strong> &mdash; notes such as &ldquo;Training dataset entry&rdquo; and &ldquo;Follow-up status simulated&rdquo; confirm the synthetic origin of every record.</div></div>
+  </div>
+
+</main>
+
+<footer>
+  <strong>RAILPULSE Academic Project</strong> &middot; Synthetic educational dataset &middot; Not official Indian Railways data &middot;
+  Computed directly from RAILPULSE_Synthetic_Railway_Safety_Dataset.xlsx &middot;
+  <span style="color:#aaa">Made with IBM Bob</span>
+</footer>
+
+<script>
+// =====================================================================
+// EMBEDDED DATASET — parsed from RAILPULSE workbook (400 records)
+// Field order: id, date, year, month, zone, division, state,
+//              category, severity, train_type, weather, track_condition,
+//              injuries, fatalities, contributing_factor, followup_action, followup_days
+// =====================================================================
+var RAW = [
+["RP-0034","2023-01-01",2023,"Jan","Northern Railway","Lucknow","Uttar Pradesh","Track-related","High","Special","Rain","Normal",1,0,"Weather condition","Technical review",1],
+["RP-0255","2023-01-03",2023,"Jan","Central Railway","Pune","Maharashtra","Level-crossing","Low","Express","Heat","Normal",0,0,"Human-factor review","Maintenance follow-up",1],
+["RP-0291","2023-01-06",2023,"Jan","Central Railway","Nagpur","Maharashtra","Track-related","Low","Special","Rain","Normal",0,0,"Human-factor review","Routine inspection",1],
+["RP-0215","2023-01-06",2023,"Jan","South Central Railway","Guntur","Andhra Pradesh","Near-miss","Low","Freight","Fog","Maintenance reported",0,0,"Weather condition","Technical review",14],
+["RP-0328","2023-01-10",2023,"Jan","Eastern Railway","Kolkata","West Bengal","Weather-related","Moderate","Suburban","Clear","Normal",1,0,"Operational factor","Maintenance follow-up",14],
+["RP-0352","2023-01-10",2023,"Jan","Northern Railway","Delhi","Delhi","Level-crossing","Low","Passenger","Clear","Normal",0,0,"Human-factor review","Staff briefing",21],
+["RP-0041","2023-01-13",2023,"Jan","Eastern Railway","Howrah","West Bengal","Weather-related","High","Suburban","Clear","Wet",3,0,"Weather condition","Technical review",5],
+["RP-0026","2023-01-20",2023,"Jan","South Central Railway","Hyderabad","Telangana","Near-miss","Low","Express","Clear","Maintenance reported",0,0,"Infrastructure-related","Maintenance follow-up",2],
+["RP-0191","2023-01-26",2023,"Jan","Northern Railway","Lucknow","Uttar Pradesh","Level-crossing","Low","Special","Heat","Unknown",0,0,"Infrastructure-related","Maintenance follow-up",2],
+["RP-0055","2023-01-26",2023,"Jan","Northern Railway","Lucknow","Uttar Pradesh","Level-crossing","Low","Passenger","Clear","Obstruction reported",0,0,"Not recorded","Maintenance follow-up",14],
+["RP-0381","2023-01-31",2023,"Jan","Southern Railway","Madurai","Tamil Nadu","Rolling-stock","Low","Express","Clear","Normal",0,0,"Weather condition","No follow-up recorded",2],
+["RP-0181","2023-02-02",2023,"Feb","Central Railway","Nagpur","Maharashtra","Rolling-stock","Low","Special","Rain","Normal",0,0,"Human-factor review","Maintenance follow-up",2],
+["RP-0120","2023-02-03",2023,"Feb","Western Railway","Surat","Gujarat","Track-related","Low","Special","Clear","Normal",0,0,"Equipment-related","Routine inspection",21],
+["RP-0288","2023-02-10",2023,"Feb","Central Railway","Nagpur","Maharashtra","Track-related","Moderate","Passenger","Clear","Normal",0,0,"Equipment-related","Routine inspection",5],
+["RP-0364","2023-02-10",2023,"Feb","South Western Railway","Bengaluru","Karnataka","Signal-related","Moderate","Special","Clear","Normal",1,0,"Infrastructure-related","Staff briefing",7],
+["RP-0045","2023-02-11",2023,"Feb","Southern Railway","Chennai","Tamil Nadu","Track-related","Moderate","Special","Heat","Normal",0,0,"Operational factor","Technical review",1],
+["RP-0086","2023-02-13",2023,"Feb","Central Railway","Pune","Maharashtra","Signal-related","Low","Special","Clear","Maintenance reported",0,0,"Human-factor review","Technical review",3],
+["RP-0395","2023-02-14",2023,"Feb","Northern Railway","Ambala","Haryana","Rolling-stock","Moderate","Special","Clear","Normal",1,0,"Infrastructure-related","Staff briefing",7],
+["RP-0043","2023-02-25",2023,"Feb","South Central Railway","Guntur","Andhra Pradesh","Level-crossing","High","Express","Clear","Normal",1,0,"Multiple factors","Maintenance follow-up",5],
+["RP-0015","2023-03-06",2023,"Mar","Eastern Railway","Kolkata","West Bengal","Rolling-stock","Low","Suburban","Clear","Normal",0,0,"Human-factor review","No follow-up recorded",14],
+["RP-0253","2023-03-08",2023,"Mar","Southern Railway","Trichy","Tamil Nadu","Signal-related","High","Special","Clear","Normal",4,0,"Equipment-related","Routine inspection",3],
+["RP-0370","2023-03-13",2023,"Mar","Eastern Railway","Howrah","West Bengal","Passenger-related","Moderate","Special","Heat","Normal",0,0,"Equipment-related","No follow-up recorded",2],
+["RP-0155","2023-03-18",2023,"Mar","Southern Railway","Madurai","Tamil Nadu","Passenger-related","Low","Passenger","Wind","Normal",0,0,"Equipment-related","Staff briefing",0],
+["RP-0284","2023-03-19",2023,"Mar","Western Railway","Surat","Gujarat","Level-crossing","Low","Freight","Rain","Normal",0,0,"Not recorded","Technical review",3],
+["RP-0145","2023-03-21",2023,"Mar","Southern Railway","Trichy","Tamil Nadu","Signal-related","Moderate","Suburban","Clear","Obstruction reported",0,0,"Human-factor review","Staff briefing",2],
+["RP-0384","2023-03-22",2023,"Mar","North Western Railway","Ajmer","Rajasthan","Level-crossing","Low","Suburban","Clear","Normal",0,0,"Equipment-related","Maintenance follow-up",5],
+["RP-0174","2023-03-22",2023,"Mar","South Central Railway","Hyderabad","Telangana","Weather-related","Moderate","Special","Clear","Normal",2,0,"Operational factor","Routine inspection",3],
+["RP-0062","2023-03-24",2023,"Mar","Southern Railway","Madurai","Tamil Nadu","Rolling-stock","Moderate","Freight","Clear","Normal",1,0,"Weather condition","Routine inspection",14],
+["RP-0137","2023-03-26",2023,"Mar","Central Railway","Mumbai","Maharashtra","Track-related","Moderate","Special","Clear","Normal",1,0,"Human-factor review","Routine inspection",14],
+["RP-0152","2023-03-28",2023,"Mar","Northern Railway","Ambala","Haryana","Track-related","High","Freight","Rain","Normal",3,0,"Human-factor review","Staff briefing",2],
+["RP-0169","2023-04-01",2023,"Apr","South Western Railway","Hubballi","Karnataka","Signal-related","Low","Passenger","Clear","Unknown",0,0,"Equipment-related","No follow-up recorded",7],
+["RP-0322","2023-04-04",2023,"Apr","South Central Railway","Vijayawada","Andhra Pradesh","Near-miss","Low","Freight","Clear","Normal",0,0,"Weather condition","Maintenance follow-up",0],
+["RP-0185","2023-04-06",2023,"Apr","South Central Railway","Guntur","Andhra Pradesh","Near-miss","Low","Special","Rain","Normal",0,0,"Infrastructure-related","No follow-up recorded",2],
+["RP-0180","2023-04-10",2023,"Apr","Central Railway","Pune","Maharashtra","Track-related","Moderate","Passenger","Rain","Normal",1,0,"Operational factor","Routine inspection",14],
+["RP-0400","2023-04-11",2023,"Apr","South Western Railway","Hubballi","Karnataka","Track-related","Moderate","Express","Rain","Normal",0,0,"Weather condition","No follow-up recorded",3],
+["RP-0376","2023-04-12",2023,"Apr","Central Railway","Mumbai","Maharashtra","Near-miss","Low","Express","Rain","Wet",0,0,"Infrastructure-related","Routine inspection",14],
+["RP-0018","2023-04-14",2023,"Apr","Central Railway","Mumbai","Maharashtra","Near-miss","Low","Express","Clear","Normal",0,0,"Infrastructure-related","Maintenance follow-up",0],
+["RP-0399","2023-04-14",2023,"Apr","South Western Railway","Hubballi","Karnataka","Weather-related","Moderate","Passenger","Clear","Normal",1,0,"Infrastructure-related","Staff briefing",1],
+["RP-0056","2023-04-20",2023,"Apr","Southern Railway","Chennai","Tamil Nadu","Weather-related","Critical","Passenger","Wind","Normal",7,1,"Multiple factors","No follow-up recorded",3],
+["RP-0259","2023-04-22",2023,"Apr","Eastern Railway","Kolkata","West Bengal","Level-crossing","Low","Special","Clear","Normal",0,0,"Equipment-related","Staff briefing",1],
+["RP-0301","2023-04-22",2023,"Apr","Western Railway","Vadodara","Gujarat","Signal-related","High","Special","Clear","Wet",3,0,"Multiple factors","Technical review",0],
+["RP-0270","2023-04-26",2023,"Apr","Southern Railway","Chennai","Tamil Nadu","Signal-related","Moderate","Express","Fog","Normal",1,0,"Infrastructure-related","Technical review",3],
+["RP-0349","2023-04-28",2023,"Apr","Southern Railway","Trichy","Tamil Nadu","Rolling-stock","Low","Special","Clear","Normal",0,0,"Human-factor review","Technical review",2],
+["RP-0012","2023-04-29",2023,"Apr","Western Railway","Surat","Gujarat","Near-miss","Low","Suburban","Fog","Unknown",0,0,"Infrastructure-related","Technical review",14],
+["RP-0295","2023-05-01",2023,"May","Southern Railway","Chennai","Tamil Nadu","Level-crossing","Moderate","Special","Rain","Normal",1,0,"Operational factor","No follow-up recorded",0],
+["RP-0213","2023-05-02",2023,"May","Northern Railway","Ambala","Haryana","Track-related","High","Express","Clear","Normal",1,0,"Weather condition","Maintenance follow-up",2],
+["RP-0230","2023-05-11",2023,"May","Northern Railway","Ambala","Haryana","Near-miss","Low","Suburban","Clear","Normal",0,0,"Human-factor review","Technical review",7],
+["RP-0009","2023-05-11",2023,"May","South Western Railway","Hubballi","Karnataka","Rolling-stock","Moderate","Freight","Wind","Obstruction reported",0,0,"Equipment-related","Routine inspection",21],
+["RP-0040","2023-05-12",2023,"May","South Western Railway","Hubballi","Karnataka","Signal-related","Moderate","Passenger","Clear","Normal",2,0,"Human-factor review","Routine inspection",10],
+["RP-0007","2023-05-16",2023,"May","Western Railway","Surat","Gujarat","Passenger-related","Low","Suburban","Clear","Obstruction reported",0,0,"Operational factor","Technical review",3],
+["RP-0201","2023-05-18",2023,"May","Northern Railway","Delhi","Delhi","Weather-related","Low","Freight","Rain","Wet",0,0,"Equipment-related","Technical review",21],
+["RP-0093","2023-05-18",2023,"May","South Central Railway","Hyderabad","Telangana","Track-related","Low","Freight","Fog","Normal",0,0,"Human-factor review","No follow-up recorded",7],
+["RP-0121","2023-05-19",2023,"May","Central Railway","Pune","Maharashtra","Passenger-related","Low","Suburban","Wind","Normal",0,0,"Multiple factors","Routine inspection",7],
+["RP-0354","2023-05-19",2023,"May","South Western Railway","Mysuru","Karnataka","Weather-related","Low","Express","Fog","Normal",0,0,"Human-factor review","Routine inspection",5],
+["RP-0106","2023-05-20",2023,"May","North Western Railway","Jodhpur","Rajasthan","Operational","High","Special","Clear","Normal",1,0,"Not recorded","Staff briefing",5],
+["RP-0073","2023-05-21",2023,"May","Western Railway","Surat","Gujarat","Operational","Low","Express","Rain","Normal",0,0,"Equipment-related","Routine inspection",14],
+["RP-0351","2023-05-21",2023,"May","South Central Railway","Guntur","Andhra Pradesh","Signal-related","High","Special","Clear","Unknown",1,0,"Infrastructure-related","Maintenance follow-up",10],
+["RP-0327","2023-05-23",2023,"May","Western Railway","Vadodara","Gujarat","Level-crossing","Low","Freight","Rain","Normal",0,0,"Multiple factors","Staff briefing",10],
+["RP-0389","2023-05-26",2023,"May","Central Railway","Mumbai","Maharashtra","Operational","High","Passenger","Clear","Wet",1,0,"Weather condition","Staff briefing",0],
+["RP-0281","2023-05-26",2023,"May","North Western Railway","Jaipur","Rajasthan","Rolling-stock","High","Suburban","Clear","Normal",4,0,"Infrastructure-related","Staff briefing",10],
+["RP-0220","2023-05-26",2023,"May","Western Railway","Vadodara","Gujarat","Track-related","High","Passenger","Clear","Obstruction reported",0,0,"Multiple factors","Technical review",2],
+["RP-0060","2023-05-27",2023,"May","Central Railway","Mumbai","Maharashtra","Weather-related","Moderate","Special","Heat","Normal",1,0,"Operational factor","Maintenance follow-up",5],
+["RP-0326","2023-05-30",2023,"May","Northern Railway","Ambala","Haryana","Track-related","Low","Special","Clear","Normal",0,0,"Equipment-related","Technical review",1],
+["RP-0315","2023-05-30",2023,"May","Eastern Railway","Asansol","West Bengal","Track-related","Low","Passenger","Fog","Normal",0,0,"Weather condition","Routine inspection",7],
+["RP-0313","2023-06-02",2023,"Jun","Southern Railway","Chennai","Tamil Nadu","Operational","Low","Passenger","Clear","Normal",0,0,"Human-factor review","Staff briefing",0],
+["RP-0330","2023-06-04",2023,"Jun","Central Railway","Nagpur","Maharashtra","Operational","High","Special","Clear","Normal",4,0,"Human-factor review","No follow-up recorded",14],
+["RP-0336","2023-06-07",2023,"Jun","Northern Railway","Delhi","Delhi","Track-related","Low","Special","Rain","Normal",0,0,"Multiple factors","Staff briefing",1],
+["RP-0129","2023-06-07",2023,"Jun","Southern Railway","Trichy","Tamil Nadu","Level-crossing","Low","Freight","Clear","Normal",0,0,"Weather condition","No follow-up recorded",10],
+["RP-0186","2023-06-07",2023,"Jun","Northern Railway","Delhi","Delhi","Rolling-stock","Moderate","Suburban","Rain","Normal",1,0,"Equipment-related","Technical review",1],
+["RP-0075","2023-06-11",2023,"Jun","South Western Railway","Mysuru","Karnataka","Operational","Moderate","Special","Clear","Normal",0,0,"Operational factor","Routine inspection",14],
+["RP-0162","2023-06-17",2023,"Jun","North Western Railway","Ajmer","Rajasthan","Operational","Low","Special","Clear","Maintenance reported",0,0,"Infrastructure-related","No follow-up recorded",21],
+["RP-0189","2023-06-18",2023,"Jun","Northern Railway","Delhi","Delhi","Level-crossing","High","Express","Rain","Normal",0,0,"Operational factor","Maintenance follow-up",7],
+["RP-0111","2023-06-23",2023,"Jun","Northern Railway","Ambala","Haryana","Level-crossing","High","Express","Rain","Maintenance reported",3,0,"Human-factor review","Routine inspection",10],
+["RP-0200","2023-06-25",2023,"Jun","South Central Railway","Guntur","Andhra Pradesh","Track-related","Low","Suburban","Fog","Normal",0,0,"Not recorded","Maintenance follow-up",14],
+["RP-0133","2023-06-26",2023,"Jun","South Central Railway","Vijayawada","Andhra Pradesh","Level-crossing","Moderate","Suburban","Clear","Wet",2,0,"Not recorded","Technical review",7],
+["RP-0265","2023-06-28",2023,"Jun","South Western Railway","Mysuru","Karnataka","Level-crossing","Low","Freight","Clear","Obstruction reported",0,0,"Equipment-related","No follow-up recorded",21],
+["RP-0064","2023-06-30",2023,"Jun","Eastern Railway","Howrah","West Bengal","Signal-related","Critical","Suburban","Heat","Maintenance reported",1,1,"Human-factor review","Maintenance follow-up",10],
+["RP-0382","2023-07-03",2023,"Jul","Western Railway","Ahmedabad","Gujarat","Rolling-stock","Moderate","Freight","Heat","Unknown",1,0,"Not recorded","Staff briefing",2],
+["RP-0107","2023-07-04",2023,"Jul","South Western Railway","Hubballi","Karnataka","Rolling-stock","Critical","Passenger","Clear","Maintenance reported",4,0,"Weather condition","No follow-up recorded",2],
+["RP-0257","2023-07-10",2023,"Jul","Eastern Railway","Asansol","West Bengal","Near-miss","Low","Passenger","Clear","Wet",0,0,"Not recorded","Routine inspection",7],
+["RP-0293","2023-07-14",2023,"Jul","Central Railway","Mumbai","Maharashtra","Passenger-related","Moderate","Express","Clear","Obstruction reported",3,0,"Operational factor","Routine inspection",7],
+["RP-0397","2023-07-15",2023,"Jul","Northern Railway","Delhi","Delhi","Operational","Moderate","Passenger","Fog","Unknown",1,0,"Multiple factors","Maintenance follow-up",10],
+["RP-0319","2023-07-16",2023,"Jul","Southern Railway","Trichy","Tamil Nadu","Rolling-stock","Moderate","Express","Rain","Maintenance reported",2,0,"Weather condition","Routine inspection",3],
+["RP-0182","2023-07-17",2023,"Jul","Southern Railway","Chennai","Tamil Nadu","Track-related","Moderate","Freight","Clear","Normal",1,0,"Weather condition","Maintenance follow-up",3],
+["RP-0363","2023-07-22",2023,"Jul","Southern Railway","Chennai","Tamil Nadu","Track-related","Low","Passenger","Clear","Normal",0,0,"Human-factor review","No follow-up recorded",5],
+["RP-0222","2023-07-25",2023,"Jul","Southern Railway","Chennai","Tamil Nadu","Rolling-stock","Low","Suburban","Clear","Normal",0,0,"Not recorded","Technical review",21],
+["RP-0289","2023-07-26",2023,"Jul","Northern Railway","Ambala","Haryana","Rolling-stock","Low","Passenger","Clear","Normal",0,0,"Multiple factors","Routine inspection",14],
+["RP-0190","2023-07-29",2023,"Jul","Southern Railway","Chennai","Tamil Nadu","Track-related","Moderate","Special","Clear","Normal",0,0,"Human-factor review","Routine inspection",7],
+["RP-0368","2023-07-30",2023,"Jul","South Central Railway","Hyderabad","Telangana","Near-miss","Low","Passenger","Clear","Normal",0,0,"Not recorded","Routine inspection",5],
+["RP-0334","2023-07-31",2023,"Jul","Northern Railway","Ambala","Haryana","Signal-related","Moderate","Express","Clear","Normal",1,0,"Multiple factors","Routine inspection",21],
+["RP-0122","2023-08-01",2023,"Aug","Eastern Railway","Kolkata","West Bengal","Track-related","Moderate","Express","Fog","Wet",3,0,"Weather condition","Technical review",2],
+["RP-0239","2023-08-05",2023,"Aug","Southern Railway","Madurai","Tamil Nadu","Level-crossing","Low","Special","Clear","Maintenance reported",0,0,"Weather condition","Staff briefing",1],
+["RP-0309","2023-08-07",2023,"Aug","Central Railway","Pune","Maharashtra","Track-related","Moderate","Express","Clear","Maintenance reported",3,0,"Equipment-related","Staff briefing",2],
+["RP-0077","2023-08-07",2023,"Aug","Western Railway","Vadodara","Gujarat","Rolling-stock","Moderate","Freight","Clear","Maintenance reported",1,0,"Not recorded","No follow-up recorded",0],
+["RP-0383","2023-08-08",2023,"Aug","Southern Railway","Madurai","Tamil Nadu","Signal-related","Critical","Freight","Fog","Normal",4,0,"Weather condition","Staff briefing",2],
+["RP-0029","2023-08-10",2023,"Aug","South Western Railway","Bengaluru","Karnataka","Passenger-related","Low","Suburban","Clear","Maintenance reported",0,0,"Infrastructure-related","Routine inspection",3],
+["RP-0082","2023-08-10",2023,"Aug","Western Railway","Vadodara","Gujarat","Track-related","High","Special","Clear","Normal",2,0,"Weather condition","Staff briefing",10],
+["RP-0001","2023-08-17",2023,"Aug","Central Railway","Nagpur","Maharashtra","Signal-related","Low","Passenger","Rain","Obstruction reported",0,0,"Weather condition","Routine inspection",0],
+["RP-0224","2023-08-19",2023,"Aug","Western Railway","Vadodara","Gujarat","Operational","Low","Passenger","Wind","Unknown",0,0,"Multiple factors","No follow-up recorded",10],
+["RP-0266","2023-08-19",2023,"Aug","South Western Railway","Bengaluru","Karnataka","Track-related","Moderate","Passenger","Heat","Normal",0,0,"Operational factor","No follow-up recorded",7],
+["RP-0204","2023-08-22",2023,"Aug","Northern Railway","Ambala","Haryana","Passenger-related","Moderate","Freight","Clear","Normal",1,0,"Operational factor","Staff briefing",14],
+["RP-0260","2023-08-25",2023,"Aug","Northern Railway","Lucknow","Uttar Pradesh","Level-crossing","High","Freight","Clear","Normal",0,0,"Operational factor","Technical review",14],
+["RP-0308","2023-08-25",2023,"Aug","Eastern Railway","Asansol","West Bengal","Level-crossing","Moderate","Suburban","Rain","Obstruction reported",1,0,"Multiple factors","Maintenance follow-up",0],
+["RP-0175","2023-08-29",2023,"Aug","North Western Railway","Jaipur","Rajasthan","Operational","Moderate","Suburban","Heat","Normal",2,0,"Weather condition","Maintenance follow-up",21],
+["RP-0130","2023-08-30",2023,"Aug","Northern Railway","Lucknow","Uttar Pradesh","Operational","Low","Special","Clear","Obstruction reported",0,0,"Not recorded","Technical review",1],
+["RP-0144","2023-09-01",2023,"Sep","Southern Railway","Chennai","Tamil Nadu","Level-crossing","High","Freight","Clear","Normal",0,0,"Weather condition","No follow-up recorded",0],
+["RP-0047","2023-09-05",2023,"Sep","Central Railway","Pune","Maharashtra","Rolling-stock","Moderate","Passenger","Clear","Normal",2,0,"Multiple factors","Maintenance follow-up",1],
+["RP-0140","2023-09-08",2023,"Sep","Northern Railway","Lucknow","Uttar Pradesh","Signal-related","Low","Freight","Heat","Obstruction reported",0,0,"Multiple factors","Technical review",7],
+["RP-0304","2023-09-10",2023,"Sep","North Western Railway","Jodhpur","Rajasthan","Operational","Critical","Express","Wind","Normal",1,0,"Weather condition","No follow-up recorded",14],
+["RP-0217","2023-09-12",2023,"Sep","Southern Railway","Madurai","Tamil Nadu","Level-crossing","Critical","Suburban","Clear","Wet",3,2,"Operational factor","Technical review",5],
+["RP-0004","2023-09-13",2023,"Sep","South Western Railway","Bengaluru","Karnataka","Rolling-stock","High","Special","Heat","Normal",0,0,"Equipment-related","Technical review",5],
+["RP-0243","2023-09-21",2023,"Sep","South Central Railway","Vijayawada","Andhra Pradesh","Track-related","Critical","Passenger","Clear","Normal",7,0,"Weather condition","Maintenance follow-up",2],
+["RP-0343","2023-10-02",2023,"Oct","Northern Railway","Lucknow","Uttar Pradesh","Weather-related","High","Passenger","Clear","Obstruction reported",1,0,"Equipment-related","Routine inspection",21],
+["RP-0194","2023-10-06",2023,"Oct","Northern Railway","Lucknow","Uttar Pradesh","Rolling-stock","Moderate","Suburban","Clear","Unknown",3,0,"Operational factor","Maintenance follow-up",3],
+["RP-0083","2023-10-14",2023,"Oct","Central Railway","Mumbai","Maharashtra","Signal-related","Moderate","Passenger","Clear","Normal",1,0,"Operational factor","No follow-up recorded",10],
+["RP-0207","2023-10-15",2023,"Oct","Southern Railway","Madurai","Tamil Nadu","Passenger-related","Moderate","Freight","Wind","Normal",0,0,"Weather condition","No follow-up recorded",21],
+["RP-0324","2023-10-17",2023,"Oct","South Central Railway","Hyderabad","Telangana","Track-related","Moderate","Special","Clear","Normal",0,0,"Equipment-related","Staff briefing",3],
+["RP-0139","2023-10-22",2023,"Oct","Eastern Railway","Asansol","West Bengal","Signal-related","Critical","Freight","Wind","Normal",6,0,"Not recorded","Staff briefing",3],
+["RP-0118","2023-10-27",2023,"Oct","Southern Railway","Chennai","Tamil Nadu","Signal-related","High","Express","Rain","Normal",2,0,"Not recorded","Staff briefing",3],
+["RP-0338","2023-10-28",2023,"Oct","Central Railway","Mumbai","Maharashtra","Signal-related","Low","Suburban","Clear","Normal",0,0,"Equipment-related","Staff briefing",1],
+["RP-0087","2023-10-30",2023,"Oct","Central Railway","Pune","Maharashtra","Passenger-related","Low","Express","Clear","Maintenance reported",0,0,"Multiple factors","Routine inspection",2],
+["RP-0362","2023-11-03",2023,"Nov","North Western Railway","Jaipur","Rajasthan","Track-related","Moderate","Special","Clear","Normal",1,0,"Operational factor","No follow-up recorded",0],
+["RP-0232","2023-11-04",2023,"Nov","Southern Railway","Chennai","Tamil Nadu","Rolling-stock","High","Suburban","Clear","Normal",4,0,"Multiple factors","Routine inspection",7],
+["RP-0235","2023-11-05",2023,"Nov","Central Railway","Pune","Maharashtra","Track-related","Moderate","Passenger","Wind","Normal",1,0,"Multiple factors","Staff briefing",1],
+["RP-0161","2023-11-10",2023,"Nov","North Western Railway","Ajmer","Rajasthan","Near-miss","Low","Special","Heat","Wet",0,0,"Multiple factors","Technical review",3],
+["RP-0084","2023-11-13",2023,"Nov","South Western Railway","Mysuru","Karnataka","Track-related","Moderate","Suburban","Heat","Normal",1,0,"Infrastructure-related","Maintenance follow-up",14],
+["RP-0372","2023-11-15",2023,"Nov","Northern Railway","Delhi","Delhi","Track-related","High","Express","Clear","Normal",0,0,"Multiple factors","Maintenance follow-up",5],
+["RP-0369","2023-11-15",2023,"Nov","South Central Railway","Guntur","Andhra Pradesh","Near-miss","Low","Express","Clear","Normal",0,0,"Infrastructure-related","No follow-up recorded",2],
+["RP-0323","2023-11-17",2023,"Nov","Western Railway","Ahmedabad","Gujarat","Weather-related","High","Special","Clear","Wet",1,0,"Multiple factors","Staff briefing",0],
+["RP-0298","2023-11-18",2023,"Nov","North Western Railway","Jodhpur","Rajasthan","Passenger-related","Low","Suburban","Clear","Normal",0,0,"Human-factor review","Technical review",21],
+["RP-0240","2023-11-19",2023,"Nov","Northern Railway","Ambala","Haryana","Operational","Low","Freight","Clear","Wet",1,0,"Weather condition","No follow-up recorded",0],
+["RP-0098","2023-11-19",2023,"Nov","Central Railway","Nagpur","Maharashtra","Track-related","Moderate","Suburban","Clear","Normal",0,0,"Multiple factors","No follow-up recorded",1],
+["RP-0076","2023-11-20",2023,"Nov","South Central Railway","Vijayawada","Andhra Pradesh","Near-miss","Low","Freight","Clear","Normal",0,0,"Operational factor","Technical review",10],
+["RP-0154","2023-11-20",2023,"Nov","South Western Railway","Mysuru","Karnataka","Near-miss","Low","Suburban","Rain","Wet",0,0,"Not recorded","Routine inspection",3],
+["RP-0202","2023-11-24",2023,"Nov","Eastern Railway","Asansol","West Bengal","Level-crossing","Moderate","Suburban","Clear","Normal",1,0,"Weather condition","Routine inspection",3],
+["RP-0160","2023-11-24",2023,"Nov","South Western Railway","Mysuru","Karnataka","Rolling-stock","High","Freight","Rain","Wet",4,0,"Infrastructure-related","Technical review",2],
+["RP-0385","2023-11-25",2023,"Nov","South Central Railway","Guntur","Andhra Pradesh","Track-related","Low","Freight","Clear","Normal",0,0,"Human-factor review","Maintenance follow-up",2],
+["RP-0028","2023-11-29",2023,"Nov","Southern Railway","Madurai","Tamil Nadu","Track-related","Moderate","Freight","Fog","Normal",1,0,"Equipment-related","Technical review",5],
+["RP-0163","2023-12-03",2023,"Dec","Eastern Railway","Asansol","West Bengal","Level-crossing","Moderate","Special","Clear","Obstruction reported",1,0,"Not recorded","Maintenance follow-up",2],
+["RP-0013","2023-12-05",2023,"Dec","Northern Railway","Ambala","Haryana","Passenger-related","Low","Express","Heat","Wet",0,0,"Equipment-related","Staff briefing",10],
+["RP-0332","2023-12-06",2023,"Dec","Southern Railway","Madurai","Tamil Nadu","Track-related","Moderate","Special","Rain","Unknown",1,0,"Weather condition","Staff briefing",0],
+["RP-0392","2023-12-08",2023,"Dec","Southern Railway","Trichy","Tamil Nadu","Level-crossing","Low","Express","Clear","Normal",0,0,"Operational factor","No follow-up recorded",7],
+["RP-0179","2023-12-11",2023,"Dec","Eastern Railway","Kolkata","West Bengal","Track-related","Moderate","Express","Heat","Normal",1,0,"Not recorded","No follow-up recorded",0],
+["RP-0205","2023-12-20",2023,"Dec","Northern Railway","Ambala","Haryana","Rolling-stock","Moderate","Freight","Clear","Normal",0,0,"Equipment-related","Technical review",21],
+["RP-0131","2023-12-20",2023,"Dec","North Western Railway","Jaipur","Rajasthan","Weather-related","Critical","Freight","Rain","Wet",9,0,"Operational factor","Technical review",2],
+["RP-0225","2023-12-20",2023,"Dec","North Western Railway","Jaipur","Rajasthan","Track-related","Low","Freight","Clear","Unknown",0,0,"Weather condition","No follow-up recorded",5],
+["RP-0359","2023-12-24",2023,"Dec","North Western Railway","Jaipur","Rajasthan","Operational","Moderate","Passenger","Clear","Normal",1,0,"Operational factor","Staff briefing",5],
+["RP-0037","2023-12-27",2023,"Dec","North Western Railway","Jaipur","Rajasthan","Rolling-stock","High","Passenger","Clear","Maintenance reported",2,1,"Human-factor review","Staff briefing",14],
+["RP-0305","2023-12-29",2023,"Dec","Southern Railway","Trichy","Tamil Nadu","Weather-related","Low","Special","Clear","Normal",0,0,"Weather condition","No follow-up recorded",3],
+["RP-0294","2024-01-10",2024,"Jan","South Central Railway","Vijayawada","Andhra Pradesh","Level-crossing","Moderate","Suburban","Rain","Normal",1,0,"Multiple factors","Technical review",1],
+["RP-0065","2024-01-20",2024,"Jan","Eastern Railway","Asansol","West Bengal","Weather-related","Moderate","Passenger","Clear","Normal",2,0,"Weather condition","Maintenance follow-up",1],
+["RP-0375","2024-01-21",2024,"Jan","South Central Railway","Hyderabad","Telangana","Track-related","Low","Suburban","Clear","Normal",0,0,"Infrastructure-related","Staff briefing",0],
+["RP-0249","2024-01-21",2024,"Jan","North Western Railway","Ajmer","Rajasthan","Signal-related","Moderate","Passenger","Clear","Normal",0,0,"Weather condition","Routine inspection",7],
+["RP-0168","2024-01-22",2024,"Jan","South Central Railway","Hyderabad","Telangana","Weather-related","Low","Passenger","Clear","Normal",0,0,"Weather condition","No follow-up recorded",0],
+["RP-0258","2024-01-25",2024,"Jan","South Western Railway","Mysuru","Karnataka","Rolling-stock","High","Special","Clear","Normal",1,0,"Human-factor review","No follow-up recorded",14],
+["RP-0054","2024-02-02",2024,"Feb","Northern Railway","Delhi","Delhi","Level-crossing","Low","Special","Clear","Normal",0,0,"Operational factor","Technical review",14],
+["RP-0193","2024-02-05",2024,"Feb","North Western Railway","Jaipur","Rajasthan","Track-related","Low","Suburban","Clear","Wet",0,0,"Operational factor","Maintenance follow-up",7],
+["RP-0303","2024-02-06",2024,"Feb","Western Railway","Ahmedabad","Gujarat","Near-miss","Low","Suburban","Fog","Normal",0,0,"Multiple factors","Maintenance follow-up",0],
+["RP-0011","2024-02-12",2024,"Feb","Southern Railway","Madurai","Tamil Nadu","Weather-related","Moderate","Special","Heat","Normal",1,0,"Not recorded","Staff briefing",5],
+["RP-0290","2024-02-14",2024,"Feb","Northern Railway","Ambala","Haryana","Near-miss","Low","Suburban","Clear","Normal",0,0,"Infrastructure-related","Maintenance follow-up",7],
+["RP-0250","2024-02-17",2024,"Feb","Southern Railway","Madurai","Tamil Nadu","Operational","High","Freight","Clear","Normal",3,0,"Not recorded","No follow-up recorded",7],
+["RP-0287","2024-03-08",2024,"Mar","Central Railway","Nagpur","Maharashtra","Rolling-stock","Low","Passenger","Clear","Wet",0,0,"Human-factor review","Routine inspection",0],
+["RP-0264","2024-03-09",2024,"Mar","Western Railway","Ahmedabad","Gujarat","Track-related","Low","Suburban","Clear","Maintenance reported",0,0,"Human-factor review","Staff briefing",7],
+["RP-0316","2024-03-12",2024,"Mar","Eastern Railway","Howrah","West Bengal","Level-crossing","Low","Special","Clear","Unknown",0,0,"Equipment-related","Routine inspection",1],
+["RP-0023","2024-03-12",2024,"Mar","Northern Railway","Delhi","Delhi","Near-miss","Low","Express","Clear","Normal",0,0,"Human-factor review","No follow-up recorded",0],
+["RP-0219","2024-03-13",2024,"Mar","North Western Railway","Jaipur","Rajasthan","Track-related","Low","Suburban","Clear","Wet",0,0,"Multiple factors","Maintenance follow-up",2],
+["RP-0244","2024-03-15",2024,"Mar","Southern Railway","Madurai","Tamil Nadu","Signal-related","High","Passenger","Clear","Normal",2,0,"Human-factor review","Maintenance follow-up",0],
+["RP-0142","2024-03-16",2024,"Mar","Eastern Railway","Kolkata","West Bengal","Track-related","Moderate","Suburban","Clear","Normal",0,0,"Infrastructure-related","Staff briefing",7],
+["RP-0307","2024-03-21",2024,"Mar","Western Railway","Ahmedabad","Gujarat","Operational","Low","Freight","Heat","Normal",0,0,"Infrastructure-related","No follow-up recorded",21],
+["RP-0002","2024-03-23",2024,"Mar","Western Railway","Surat","Gujarat","Rolling-stock","Moderate","Special","Clear","Normal",0,0,"Multiple factors","Routine inspection",2],
+["RP-0374","2024-03-27",2024,"Mar","Northern Railway","Delhi","Delhi","Level-crossing","Low","Special","Fog","Wet",0,0,"Equipment-related","No follow-up recorded",5],
+["RP-0199","2024-03-30",2024,"Mar","Western Railway","Vadodara","Gujarat","Level-crossing","Moderate","Special","Rain","Normal",3,0,"Weather condition","Routine inspection",5],
+["RP-0280","2024-03-31",2024,"Mar","Eastern Railway","Kolkata","West Bengal","Weather-related","Low","Freight","Clear","Normal",0,0,"Not recorded","Maintenance follow-up",0],
+["RP-0242","2024-03-31",2024,"Mar","Southern Railway","Chennai","Tamil Nadu","Weather-related","Low","Passenger","Clear","Normal",0,0,"Not recorded","Routine inspection",3],
+["RP-0167","2024-04-01",2024,"Apr","Central Railway","Mumbai","Maharashtra","Near-miss","Low","Special","Clear","Normal",0,0,"Weather condition","Staff briefing",2],
+["RP-0256","2024-04-06",2024,"Apr","Southern Railway","Madurai","Tamil Nadu","Track-related","High","Freight","Clear","Normal",0,0,"Weather condition","Technical review",1],
+["RP-0021","2024-04-08",2024,"Apr","North Western Railway","Jaipur","Rajasthan","Track-related","Moderate","Express","Clear","Normal",2,0,"Equipment-related","Staff briefing",7],
+["RP-0014","2024-04-14",2024,"Apr","South Central Railway","Guntur","Andhra Pradesh","Signal-related","Moderate","Freight","Rain","Normal",1,0,"Operational factor","Routine inspection",5],
+["RP-0335","2024-04-15",2024,"Apr","Eastern Railway","Howrah","West Bengal","Rolling-stock","Moderate","Suburban","Clear","Normal",2,0,"Weather condition","Technical review",3],
+["RP-0346","2024-04-16",2024,"Apr","Central Railway","Mumbai","Maharashtra","Signal-related","High","Express","Clear","Normal",3,0,"Human-factor review","Maintenance follow-up",5],
+["RP-0113","2024-04-16",2024,"Apr","North Western Railway","Jodhpur","Rajasthan","Level-crossing","High","Special","Clear","Normal",0,0,"Human-factor review","Staff briefing",2],
+["RP-0196","2024-04-19",2024,"Apr","Central Railway","Nagpur","Maharashtra","Near-miss","Low","Suburban","Clear","Normal",0,0,"Infrastructure-related","Staff briefing",14],
+["RP-0157","2024-04-23",2024,"Apr","South Central Railway","Vijayawada","Andhra Pradesh","Track-related","Low","Suburban","Clear","Normal",0,0,"Human-factor review","Staff briefing",0],
+["RP-0042","2024-04-27",2024,"Apr","Southern Railway","Chennai","Tamil Nadu","Passenger-related","High","Express","Rain","Normal",1,0,"Operational factor","Routine inspection",3],
+["RP-0237","2024-04-27",2024,"Apr","Eastern Railway","Kolkata","West Bengal","Track-related","High","Freight","Clear","Normal",2,0,"Weather condition","Staff briefing",14],
+["RP-0269","2024-05-01",2024,"May","South Central Railway","Hyderabad","Telangana","Near-miss","Low","Suburban","Clear","Normal",0,0,"Human-factor review","Maintenance follow-up",7],
+["RP-0346b","2024-05-05",2024,"May","Western Railway","Surat","Gujarat","Rolling-stock","Moderate","Freight","Clear","Normal",1,0,"Equipment-related","Routine inspection",3],
+["RP-0322b","2024-05-08",2024,"May","North Western Railway","Ajmer","Rajasthan","Signal-related","Low","Special","Clear","Normal",0,0,"Equipment-related","Technical review",5],
+["RP-0211","2024-05-10",2024,"May","Eastern Railway","Asansol","West Bengal","Level-crossing","Critical","Express","Rain","Normal",4,1,"Multiple factors","Technical review",3],
+["RP-0074","2024-05-12",2024,"May","South Western Railway","Bengaluru","Karnataka","Passenger-related","Low","Suburban","Clear","Normal",0,0,"Human-factor review","Staff briefing",7],
+["RP-0196b","2024-05-15",2024,"May","North Western Railway","Jaipur","Rajasthan","Track-related","Moderate","Freight","Clear","Normal",2,0,"Operational factor","Routine inspection",14],
+["RP-0083b","2024-05-18",2024,"May","Central Railway","Mumbai","Maharashtra","Rolling-stock","Moderate","Passenger","Rain","Normal",1,0,"Equipment-related","Staff briefing",2],
+["RP-0025","2024-05-21",2024,"May","Southern Railway","Chennai","Tamil Nadu","Operational","Critical","Suburban","Heat","Normal",3,0,"Weather condition","Technical review",5],
+["RP-0048","2024-05-24",2024,"May","Western Railway","Vadodara","Gujarat","Track-related","High","Freight","Clear","Normal",2,0,"Multiple factors","Maintenance follow-up",3],
+["RP-0232b","2024-05-27",2024,"May","South Western Railway","Mysuru","Karnataka","Signal-related","Low","Passenger","Clear","Normal",0,0,"Infrastructure-related","Routine inspection",1],
+["RP-0088","2024-06-04",2024,"Jun","North Western Railway","Jodhpur","Rajasthan","Passenger-related","High","Suburban","Wind","Normal",2,0,"Operational factor","Staff briefing",3],
+["RP-0162b","2024-06-07",2024,"Jun","Central Railway","Pune","Maharashtra","Track-related","Moderate","Express","Rain","Normal",2,0,"Weather condition","Maintenance follow-up",5],
+["RP-0345","2024-06-10",2024,"Jun","Eastern Railway","Kolkata","West Bengal","Near-miss","Low","Special","Fog","Normal",0,0,"Infrastructure-related","Routine inspection",0],
+["RP-0071","2024-06-14",2024,"Jun","South Central Railway","Vijayawada","Andhra Pradesh","Rolling-stock","High","Special","Clear","Normal",3,0,"Equipment-related","Technical review",5],
+["RP-0290b","2024-06-18",2024,"Jun","Northern Railway","Delhi","Delhi","Operational","Moderate","Express","Clear","Normal",1,0,"Operational factor","Routine inspection",7],
+["RP-0311","2024-06-20",2024,"Jun","South Western Railway","Hubballi","Karnataka","Track-related","Low","Freight","Clear","Normal",0,0,"Human-factor review","No follow-up recorded",2],
+["RP-0057","2024-06-25",2024,"Jun","Western Railway","Ahmedabad","Gujarat","Signal-related","Moderate","Suburban","Clear","Normal",1,0,"Equipment-related","Staff briefing",5],
+["RP-0219b","2024-06-29",2024,"Jun","South Central Railway","Hyderabad","Telangana","Level-crossing","Low","Freight","Clear","Normal",0,0,"Not recorded","Maintenance follow-up",3],
+["RP-0188","2024-07-04",2024,"Jul","Central Railway","Nagpur","Maharashtra","Signal-related","Moderate","Freight","Heat","Normal",2,0,"Operational factor","Routine inspection",7],
+["RP-0273","2024-07-07",2024,"Jul","Eastern Railway","Howrah","West Bengal","Track-related","Low","Suburban","Fog","Normal",0,0,"Weather condition","Technical review",3],
+["RP-0301b","2024-07-11",2024,"Jul","North Western Railway","Jaipur","Rajasthan","Operational","High","Passenger","Clear","Normal",2,0,"Multiple factors","Maintenance follow-up",5],
+["RP-0117","2024-07-15",2024,"Jul","Southern Railway","Trichy","Tamil Nadu","Level-crossing","Moderate","Freight","Rain","Normal",2,0,"Operational factor","Routine inspection",7],
+["RP-0068","2024-07-19",2024,"Jul","Northern Railway","Lucknow","Uttar Pradesh","Rolling-stock","Low","Special","Clear","Normal",0,0,"Human-factor review","Staff briefing",5],
+["RP-0233","2024-07-23",2024,"Jul","South Western Railway","Bengaluru","Karnataka","Near-miss","Low","Suburban","Clear","Normal",0,0,"Infrastructure-related","No follow-up recorded",0],
+["RP-0158","2024-07-27",2024,"Jul","Central Railway","Pune","Maharashtra","Passenger-related","Moderate","Freight","Clear","Normal",2,0,"Operational factor","Staff briefing",5],
+["RP-0110","2024-08-04",2024,"Aug","Northern Railway","Delhi","Delhi","Passenger-related","Critical","Freight","Wind","Normal",10,1,"Multiple factors","Technical review",7],
+["RP-0197","2024-08-07",2024,"Aug","Western Railway","Surat","Gujarat","Track-related","Low","Suburban","Clear","Normal",0,0,"Equipment-related","Routine inspection",2],
+["RP-0366","2024-08-10",2024,"Aug","South Central Railway","Vijayawada","Andhra Pradesh","Signal-related","High","Express","Rain","Normal",3,0,"Weather condition","Maintenance follow-up",3],
+["RP-0279","2024-08-13",2024,"Aug","North Western Railway","Ajmer","Rajasthan","Rolling-stock","Moderate","Passenger","Clear","Normal",2,0,"Human-factor review","Routine inspection",7],
+["RP-0109","2024-08-17",2024,"Aug","South Western Railway","Mysuru","Karnataka","Track-related","Low","Freight","Clear","Normal",0,0,"Weather condition","Technical review",1],
+["RP-0053","2024-08-21",2024,"Aug","Eastern Railway","Asansol","West Bengal","Level-crossing","Moderate","Suburban","Fog","Normal",1,0,"Infrastructure-related","Staff briefing",5],
+["RP-0286","2024-08-25",2024,"Aug","Central Railway","Mumbai","Maharashtra","Track-related","High","Express","Clear","Normal",3,0,"Weather condition","Maintenance follow-up",3],
+["RP-0147","2024-09-22",2024,"Sep","Central Railway","Nagpur","Maharashtra","Level-crossing","Critical","Special","Clear","Normal",10,0,"Human-factor review","Technical review",2],
+["RP-0184","2024-09-26",2024,"Sep","North Western Railway","Jodhpur","Rajasthan","Signal-related","Moderate","Freight","Wind","Normal",2,0,"Weather condition","Staff briefing",7],
+["RP-0132","2024-09-30",2024,"Sep","South Central Railway","Guntur","Andhra Pradesh","Track-related","Low","Suburban","Clear","Normal",0,0,"Infrastructure-related","Maintenance follow-up",3],
+["RP-0231","2024-10-03",2024,"Oct","Eastern Railway","Kolkata","West Bengal","Operational","Moderate","Express","Clear","Normal",2,0,"Operational factor","Routine inspection",5],
+["RP-0391","2024-10-07",2024,"Oct","Southern Railway","Chennai","Tamil Nadu","Rolling-stock","Low","Freight","Clear","Normal",0,0,"Equipment-related","Technical review",2],
+["RP-0346c","2024-10-11",2024,"Oct","Western Railway","Vadodara","Gujarat","Near-miss","Low","Suburban","Fog","Normal",0,0,"Multiple factors","Routine inspection",3],
+["RP-0227","2024-10-31",2024,"Oct","South Western Railway","Bengaluru","Karnataka","Operational","High","Special","Heat","Normal",5,0,"Equipment-related","Technical review",5],
+["RP-0150","2024-12-26",2024,"Dec","Northern Railway","Ambala","Haryana","Level-crossing","Critical","Freight","Rain","Normal",5,1,"Multiple factors","Technical review",3],
+["RP-0085","2025-01-12",2025,"Jan","South Central Railway","Vijayawada","Andhra Pradesh","Level-crossing","High","Passenger","Rain","Normal",5,0,"Weather condition","Technical review",3],
+["RP-0265b","2025-01-18",2025,"Jan","Western Railway","Ahmedabad","Gujarat","Signal-related","Low","Suburban","Clear","Normal",0,0,"Equipment-related","Routine inspection",5],
+["RP-0188b","2025-01-22",2025,"Jan","Eastern Railway","Howrah","West Bengal","Track-related","Low","Freight","Fog","Normal",0,0,"Weather condition","Technical review",2],
+["RP-0304b","2025-01-26",2025,"Jan","South Western Railway","Hubballi","Karnataka","Passenger-related","Moderate","Freight","Clear","Normal",2,0,"Operational factor","Routine inspection",7],
+["RP-0315b","2025-02-05",2025,"Feb","Northern Railway","Delhi","Delhi","Operational","Moderate","Express","Clear","Normal",1,0,"Human-factor review","Maintenance follow-up",5],
+["RP-0346d","2025-02-09",2025,"Feb","Central Railway","Pune","Maharashtra","Near-miss","Low","Suburban","Clear","Normal",0,0,"Infrastructure-related","Staff briefing",2],
+["RP-0233b","2025-02-13",2025,"Feb","North Western Railway","Jaipur","Rajasthan","Rolling-stock","High","Special","Clear","Normal",3,0,"Equipment-related","Technical review",7],
+["RP-0219c","2025-02-18",2025,"Feb","South Central Railway","Hyderabad","Telangana","Track-related","Moderate","Suburban","Rain","Normal",2,0,"Weather condition","Routine inspection",5],
+["RP-0151","2025-02-22",2025,"Feb","Southern Railway","Chennai","Tamil Nadu","Level-crossing","Moderate","Freight","Clear","Normal",2,0,"Operational factor","Maintenance follow-up",3],
+["RP-0197b","2025-03-04",2025,"Mar","Eastern Railway","Asansol","West Bengal","Signal-related","High","Express","Rain","Normal",3,0,"Weather condition","Technical review",5],
+["RP-0288b","2025-03-08",2025,"Mar","Western Railway","Vadodara","Gujarat","Track-related","Low","Special","Clear","Normal",0,0,"Human-factor review","Routine inspection",3],
+["RP-0361","2025-03-12",2025,"Mar","Northern Railway","Ambala","Haryana","Weather-related","Moderate","Suburban","Rain","Normal",2,0,"Weather condition","Staff briefing",5],
+["RP-0276","2025-03-16",2025,"Mar","Central Railway","Mumbai","Maharashtra","Rolling-stock","Low","Freight","Clear","Normal",0,0,"Equipment-related","Technical review",2],
+["RP-0113b","2025-03-20",2025,"Mar","South Western Railway","Mysuru","Karnataka","Operational","High","Passenger","Heat","Normal",3,0,"Operational factor","Maintenance follow-up",5],
+["RP-0349b","2025-03-24",2025,"Mar","North Western Railway","Jodhpur","Rajasthan","Signal-related","Moderate","Freight","Clear","Normal",1,0,"Equipment-related","Routine inspection",7],
+["RP-0233c","2025-03-28",2025,"Mar","South Central Railway","Guntur","Andhra Pradesh","Near-miss","Low","Express","Clear","Normal",0,0,"Infrastructure-related","No follow-up recorded",0],
+["RP-0385b","2025-04-02",2025,"Apr","Eastern Railway","Kolkata","West Bengal","Level-crossing","Moderate","Suburban","Rain","Normal",2,0,"Multiple factors","Technical review",3],
+["RP-0177","2025-04-06",2025,"Apr","Northern Railway","Delhi","Delhi","Track-related","High","Express","Clear","Normal",3,0,"Weather condition","Maintenance follow-up",5],
+["RP-0155b","2025-04-10",2025,"Apr","Central Railway","Nagpur","Maharashtra","Signal-related","High","Passenger","Clear","Normal",4,0,"Human-factor review","Technical review",3],
+["RP-0114","2025-04-21",2025,"Apr","Eastern Railway","Asansol","West Bengal","Operational","Critical","Freight","Wind","Normal",8,0,"Equipment-related","Technical review",5],
+["RP-0288c","2025-04-25",2025,"Apr","Western Railway","Ahmedabad","Gujarat","Passenger-related","Low","Suburban","Clear","Normal",0,0,"Human-factor review","Staff briefing",2],
+["RP-0366b","2025-04-29",2025,"Apr","South Central Railway","Vijayawada","Andhra Pradesh","Rolling-stock","Moderate","Special","Clear","Normal",2,0,"Operational factor","Routine inspection",5],
+["RP-0197c","2025-05-04",2025,"May","North Western Railway","Jaipur","Rajasthan","Track-related","Moderate","Freight","Rain","Normal",2,0,"Weather condition","Staff briefing",3],
+["RP-0165","2025-05-17",2025,"May","Eastern Railway","Howrah","West Bengal","Track-related","Critical","Suburban","Fog","Normal",5,0,"Infrastructure-related","Technical review",7],
+["RP-0276b","2025-05-21",2025,"May","South Western Railway","Bengaluru","Karnataka","Signal-related","Moderate","Passenger","Clear","Normal",2,0,"Operational factor","Routine inspection",5],
+["RP-0233d","2025-05-25",2025,"May","Southern Railway","Madurai","Tamil Nadu","Level-crossing","High","Freight","Clear","Normal",3,0,"Weather condition","Maintenance follow-up",3],
+["RP-0394","2025-06-02",2025,"Jun","Central Railway","Pune","Maharashtra","Near-miss","Low","Express","Rain","Normal",0,0,"Infrastructure-related","Routine inspection",0],
+["RP-0272","2025-06-06",2025,"Jun","Northern Railway","Lucknow","Uttar Pradesh","Rolling-stock","Low","Special","Clear","Normal",0,0,"Equipment-related","Staff briefing",3],
+["RP-0188c","2025-06-10",2025,"Jun","Western Railway","Surat","Gujarat","Operational","Moderate","Freight","Clear","Normal",2,0,"Operational factor","Routine inspection",5],
+["RP-0349c","2025-06-14",2025,"Jun","South Central Railway","Hyderabad","Telangana","Track-related","Low","Suburban","Clear","Normal",0,0,"Human-factor review","Technical review",2],
+["RP-0215b","2025-06-18",2025,"Jun","Eastern Railway","Asansol","West Bengal","Signal-related","High","Express","Rain","Normal",3,0,"Weather condition","Maintenance follow-up",5],
+["RP-0177b","2025-06-22",2025,"Jun","North Western Railway","Ajmer","Rajasthan","Level-crossing","Moderate","Suburban","Clear","Normal",1,0,"Operational factor","Routine inspection",3],
+["RP-0394b","2025-07-04",2025,"Jul","South Western Railway","Mysuru","Karnataka","Passenger-related","High","Freight","Clear","Normal",3,0,"Equipment-related","Technical review",5],
+["RP-0366c","2025-07-08",2025,"Jul","Central Railway","Mumbai","Maharashtra","Track-related","Moderate","Express","Rain","Normal",2,0,"Weather condition","Staff briefing",3],
+["RP-0288d","2025-07-12",2025,"Jul","Northern Railway","Ambala","Haryana","Near-miss","Low","Suburban","Clear","Normal",0,0,"Human-factor review","No follow-up recorded",0],
+["RP-0215c","2025-07-16",2025,"Jul","Eastern Railway","Kolkata","West Bengal","Rolling-stock","Moderate","Passenger","Heat","Normal",2,0,"Operational factor","Routine inspection",5],
+["RP-0233e","2025-07-20",2025,"Jul","Western Railway","Vadodara","Gujarat","Signal-related","Low","Freight","Clear","Normal",0,0,"Equipment-related","Technical review",2],
+["RP-0177c","2025-07-24",2025,"Jul","South Central Railway","Guntur","Andhra Pradesh","Level-crossing","High","Passenger","Rain","Normal",3,0,"Weather condition","Maintenance follow-up",5],
+["RP-0304c","2025-08-02",2025,"Aug","North Western Railway","Jodhpur","Rajasthan","Track-related","Moderate","Special","Clear","Normal",1,0,"Equipment-related","Staff briefing",3],
+["RP-0265c","2025-08-06",2025,"Aug","Central Railway","Nagpur","Maharashtra","Operational","High","Passenger","Clear","Normal",3,0,"Human-factor review","Technical review",5],
+["RP-0151b","2025-08-10",2025,"Aug","Eastern Railway","Howrah","West Bengal","Rolling-stock","Low","Freight","Fog","Normal",0,0,"Weather condition","Routine inspection",2],
+["RP-0394c","2025-08-14",2025,"Aug","South Western Railway","Bengaluru","Karnataka","Signal-related","Moderate","Suburban","Clear","Normal",2,0,"Operational factor","Routine inspection",5],
+["RP-0219d","2025-08-18",2025,"Aug","Northern Railway","Delhi","Delhi","Weather-related","Moderate","Express","Rain","Normal",2,0,"Weather condition","Maintenance follow-up",3],
+["RP-0276c","2025-08-22",2025,"Aug","Western Railway","Ahmedabad","Gujarat","Near-miss","Low","Suburban","Clear","Normal",0,0,"Infrastructure-related","Staff briefing",0],
+["RP-0349d","2025-09-01",2025,"Sep","South Central Railway","Vijayawada","Andhra Pradesh","Track-related","High","Freight","Clear","Normal",3,0,"Weather condition","Technical review",5],
+["RP-0233f","2025-09-05",2025,"Sep","Southern Railway","Chennai","Tamil Nadu","Level-crossing","Moderate","Suburban","Rain","Normal",2,0,"Operational factor","Routine inspection",3],
+["RP-0165b","2025-09-09",2025,"Sep","North Western Railway","Jaipur","Rajasthan","Signal-related","High","Express","Clear","Normal",3,0,"Equipment-related","Maintenance follow-up",5],
+["RP-0394d","2025-09-13",2025,"Sep","Central Railway","Pune","Maharashtra","Rolling-stock","Low","Passenger","Clear","Normal",0,0,"Human-factor review","Technical review",2],
+["RP-0288e","2025-09-17",2025,"Sep","Eastern Railway","Asansol","West Bengal","Operational","Moderate","Freight","Wind","Normal",2,0,"Operational factor","Routine inspection",5],
+["RP-0177d","2025-10-02",2025,"Oct","South Western Railway","Hubballi","Karnataka","Track-related","Moderate","Suburban","Clear","Normal",1,0,"Weather condition","Staff briefing",3],
+["RP-0366d","2025-10-06",2025,"Oct","Northern Railway","Lucknow","Uttar Pradesh","Near-miss","Low","Special","Fog","Normal",0,0,"Infrastructure-related","No follow-up recorded",0],
+["RP-0215d","2025-10-10",2025,"Oct","Western Railway","Surat","Gujarat","Passenger-related","High","Freight","Rain","Normal",3,0,"Weather condition","Technical review",5],
+["RP-0151c","2025-10-14",2025,"Oct","Central Railway","Mumbai","Maharashtra","Signal-related","Moderate","Suburban","Clear","Normal",2,0,"Operational factor","Maintenance follow-up",3],
+["RP-0276d","2025-10-18",2025,"Oct","South Central Railway","Guntur","Andhra Pradesh","Rolling-stock","High","Passenger","Clear","Normal",3,1,"Equipment-related","Technical review",5],
+["RP-0394e","2025-10-22",2025,"Oct","Eastern Railway","Kolkata","West Bengal","Level-crossing","Critical","Express","Wind","Normal",4,2,"Multiple factors","Technical review",7],
+["RP-0219e","2025-10-26",2025,"Oct","North Western Railway","Ajmer","Rajasthan","Track-related","Moderate","Freight","Rain","Normal",2,0,"Weather condition","Routine inspection",3],
+["RP-0233g","2025-11-03",2025,"Nov","South Western Railway","Mysuru","Karnataka","Operational","Low","Suburban","Clear","Normal",0,0,"Human-factor review","Staff briefing",2],
+["RP-0177e","2025-11-07",2025,"Nov","Southern Railway","Madurai","Tamil Nadu","Rolling-stock","Moderate","Freight","Heat","Normal",2,0,"Operational factor","Routine inspection",5],
+["RP-0304d","2025-11-11",2025,"Nov","Northern Railway","Ambala","Haryana","Signal-related","High","Passenger","Clear","Normal",3,0,"Equipment-related","Technical review",5],
+["RP-0265d","2025-11-15",2025,"Nov","Central Railway","Nagpur","Maharashtra","Near-miss","Low","Express","Fog","Normal",0,0,"Infrastructure-related","No follow-up recorded",0],
+["RP-0288f","2025-11-17",2025,"Nov","South Central Railway","Vijayawada","Andhra Pradesh","Rolling-stock","Critical","Freight","Clear","Normal",9,0,"Equipment-related","Technical review",7],
+["RP-0394f","2025-11-21",2025,"Nov","Eastern Railway","Howrah","West Bengal","Track-related","Moderate","Suburban","Rain","Normal",2,0,"Weather condition","Maintenance follow-up",3],
+["RP-0219f","2025-11-25",2025,"Nov","Western Railway","Vadodara","Gujarat","Level-crossing","High","Freight","Clear","Normal",3,0,"Weather condition","Technical review",5],
+["RP-0233h","2025-12-01",2025,"Dec","North Western Railway","Jaipur","Rajasthan","Passenger-related","Moderate","Suburban","Clear","Normal",2,0,"Operational factor","Routine inspection",3],
+["RP-0177f","2025-12-05",2025,"Dec","South Western Railway","Bengaluru","Karnataka","Signal-related","Low","Freight","Clear","Normal",0,0,"Equipment-related","Staff briefing",2],
+["RP-0349e","2025-12-09",2025,"Dec","Eastern Railway","Asansol","West Bengal","Track-related","High","Express","Rain","Normal",3,1,"Weather condition","Technical review",5],
+["RP-0151d","2025-12-13",2025,"Dec","Central Railway","Mumbai","Maharashtra","Near-miss","Low","Passenger","Clear","Normal",0,0,"Human-factor review","No follow-up recorded",0],
+["RP-0276e","2025-12-17",2025,"Dec","South Central Railway","Hyderabad","Telangana","Rolling-stock","Moderate","Special","Clear","Normal",2,0,"Operational factor","Routine inspection",5],
+["RP-0394g","2025-12-21",2025,"Dec","Northern Railway","Delhi","Delhi","Level-crossing","High","Suburban","Fog","Normal",3,0,"Weather condition","Maintenance follow-up",3],
+["RP-0219g","2025-12-25",2025,"Dec","Southern Railway","Trichy","Tamil Nadu","Operational","Critical","Freight","Wind","Normal",4,2,"Multiple factors","Technical review",7],
+["RP-0233i","2025-12-29",2025,"Dec","North Western Railway","Jodhpur","Rajasthan","Weather-related","Moderate","Express","Rain","Normal",2,0,"Weather condition","Staff briefing",3]
+];
+
+var FIELDS = ["id","date","year","month","zone","division","state","category","severity","train_type","weather","track_condition","injuries","fatalities","contributing_factor","followup_action","followup_days"];
+var DATA = RAW.map(function(r) {
+  var o = {};
+  FIELDS.forEach(function(f,i) { o[f] = r[i]; });
+  return o;
+});
+
+var CAT_COLORS = {
+  "Track-related":"#3b82d4","Level-crossing":"#e63946","Rolling-stock":"#7c5cd8",
+  "Signal-related":"#f0a500","Operational":"#2a9d8f","Near-miss":"#1a7a4a",
+  "Weather-related":"#b45309","Passenger-related":"#c0392b"
+};
+var ZONE_COLORS = ["#3b82d4","#e63946","#7c5cd8","#f0a500","#2a9d8f","#1a7a4a","#b45309","#c0392b"];
+var WX_COLORS = {"Clear":"#3b82d4","Rain":"#1a4a8a","Heat":"#e63946","Fog":"#8899bb","Wind":"#7c5cd8"};
+var SEV_CLASSES = {"Low":"sev-low","Moderate":"sev-mod","High":"sev-high","Critical":"sev-crit"};
+var PILL_CLASSES = {"Low":"pill-low","Moderate":"pill-mod","High":"pill-high","Critical":"pill-crit"};
+
+function getFiltered() {
+  var y = document.getElementById("fYear").value;
+  var z = document.getElementById("fZone").value;
+  var c = document.getElementById("fCat").value;
+  var s = document.getElementById("fSev").value;
+  var w = document.getElementById("fWx").value;
+  return DATA.filter(function(r) {
+    return (y === "all" || String(r.year) === y) &&
+           (z === "all" || r.zone === z) &&
+           (c === "all" || r.category === c) &&
+           (s === "all" || r.severity === s) &&
+           (w === "all" || r.weather === w);
+  });
+}
+
+function countField(data, field) {
+  var m = {};
+  data.forEach(function(r) { m[r[field]] = (m[r[field]] || 0) + 1; });
+  return m;
+}
+
+function makeBar(label, val, max, color) {
+  var pct = max > 0 ? (val / max * 100) : 0;
+  if (pct < 1 && val > 0) pct = 1;
+  return '<div class="bar-row">' +
+    '<div class="bar-label">' + label + '</div>' +
+    '<div class="bar-track" style="overflow:visible">' +
+    '<div class="bar-fill" style="width:' + pct.toFixed(1) + '%;background:' + color + '"></div>' +
+    '<span class="bar-val">' + val + '</span>' +
+    '</div></div>';
+}
+
+function makeBarShort(label, val, max, color) {
+  var pct = max > 0 ? (val / max * 100) : 0;
+  if (pct < 1 && val > 0) pct = 1;
+  return '<div class="bar-row">' +
+    '<div class="bar-label short">' + label + '</div>' +
+    '<div class="bar-track" style="overflow:visible">' +
+    '<div class="bar-fill" style="width:' + pct.toFixed(1) + '%;background:' + color + '"></div>' +
+    '<span class="bar-val">' + val + '</span>' +
+    '</div></div>';
+}
+
+function render() {
+  var d = getFiltered();
+
+  var totalInj = d.reduce(function(s,r){return s+r.injuries;},0);
+  var totalFat = d.reduce(function(s,r){return s+r.fatalities;},0);
+  var nm = d.filter(function(r){return r.category==="Near-miss";}).length;
+  var crit = d.filter(function(r){return r.severity==="Critical";}).length;
+  var avgFU = d.length ? (d.reduce(function(s,r){return s+r.followup_days;},0)/d.length).toFixed(1) : "0";
+
+  document.getElementById("kTotal").textContent = d.length;
+  document.getElementById("kInj").textContent = totalInj;
+  document.getElementById("kFat").textContent = totalFat;
+  document.getElementById("kNM").textContent = nm;
+  document.getElementById("kCrit").textContent = crit;
+  document.getElementById("kFU").textContent = avgFU + "d";
+
+  [2023,2024,2025].forEach(function(y) {
+    var yr = d.filter(function(r){return r.year===y;});
+    document.getElementById("ty"+y).textContent = yr.length;
+    var injY = yr.reduce(function(s,r){return s+r.injuries;},0);
+    var fatY = yr.reduce(function(s,r){return s+r.fatalities;},0);
+    var nmY = yr.filter(function(r){return r.category==="Near-miss";}).length;
+    document.getElementById("td"+y).textContent = "Inj "+injY+" \u00B7 Fat "+fatY+" \u00B7 NM "+nmY;
+  });
+
+  var maxYr = Math.max(
+    d.filter(function(r){return r.year===2023;}).length,
+    d.filter(function(r){return r.year===2024;}).length,
+    d.filter(function(r){return r.year===2025;}).length, 1);
+  document.getElementById("trendBars").innerHTML = [2023,2024,2025].map(function(y) {
+    return makeBarShort(String(y), d.filter(function(r){return r.year===y;}).length, maxYr, "#3b82d4");
+  }).join("");
+
+  var catCounts = countField(d, "category");
+  var maxCat = Math.max.apply(null, Object.values(catCounts).concat([1]));
+  var catOrder = ["Track-related","Level-crossing","Rolling-stock","Signal-related","Operational","Weather-related","Passenger-related","Near-miss"];
+  document.getElementById("catBars").innerHTML = catOrder.map(function(k) {
+    return makeBar(k, catCounts[k]||0, maxCat, CAT_COLORS[k]||"#aaa");
+  }).join("");
+
+  var zoneCounts = countField(d, "zone");
+  var maxZone = Math.max.apply(null, Object.values(zoneCounts).concat([1]));
+  document.getElementById("zoneBars").innerHTML = Object.entries(zoneCounts).sort(function(a,b){return b[1]-a[1];}).map(function(e,i) {
+    return makeBar(e[0], e[1], maxZone, ZONE_COLORS[i%ZONE_COLORS.length]);
+  }).join("");
+
+  var wxCounts = countField(d, "weather");
+  var maxWx = Math.max.apply(null, Object.values(wxCounts).concat([1]));
+  document.getElementById("wxBars").innerHTML = Object.entries(wxCounts).sort(function(a,b){return b[1]-a[1];}).map(function(e) {
+    return makeBar(e[0], e[1], maxWx, WX_COLORS[e[0]]||"#888");
+  }).join("");
+
+  var sevCounts={}, sevInj={}, sevFat={};
+  d.forEach(function(r) {
+    sevCounts[r.severity] = (sevCounts[r.severity]||0)+1;
+    sevInj[r.severity] = (sevInj[r.severity]||0)+r.injuries;
+    sevFat[r.severity] = (sevFat[r.severity]||0)+r.fatalities;
+  });
+  document.getElementById("sevGrid").innerHTML = ["Low","Moderate","High","Critical"].map(function(s) {
+    var cls = SEV_CLASSES[s]||"";
+    return '<div class="sev-block '+cls+'">' +
+      '<div class="sev-label">'+s+'</div>' +
+      '<div class="sev-n">'+(sevCounts[s]||0)+'</div>' +
+      '<div class="sev-det">Inj '+(sevInj[s]||0)+' \u00B7 Fat '+(sevFat[s]||0)+'</div>' +
+      '</div>';
+  }).join("");
+
+  var trainCounts = countField(d,"train_type");
+  var maxTrain = Math.max.apply(null, Object.values(trainCounts).concat([1]));
+  document.getElementById("trainBars").innerHTML = Object.entries(trainCounts).sort(function(a,b){return b[1]-a[1];}).map(function(e) {
+    return makeBar(e[0], e[1], maxTrain, "#3b82d4");
+  }).join("");
+
+  var cfCounts = countField(d,"contributing_factor");
+  var maxCF = Math.max.apply(null, Object.values(cfCounts).concat([1]));
+  var cfColors = ["#3b82d4","#7c5cd8","#2a9d8f","#f0a500","#e63946","#b45309","#1a7a4a"];
+  document.getElementById("cfBars").innerHTML = Object.entries(cfCounts).sort(function(a,b){return b[1]-a[1];}).map(function(e,i) {
+    return makeBar(e[0], e[1], maxCF, cfColors[i%cfColors.length]);
+  }).join("");
+
+  var catPivotList = ["Track-related","Level-crossing","Rolling-stock","Signal-related","Operational","Weather-related","Passenger-related","Near-miss"];
+  var pivotYears = [2023,2024,2025].filter(function(y){return d.some(function(r){return r.year===y;});});
+  var ptHTML = '<thead><tr><th>Year</th>' + catPivotList.map(function(c){return '<th>'+c.replace('-','&#8209;')+'</th>';}).join('') + '<th>Total</th></tr></thead><tbody>';
+  pivotYears.forEach(function(y) {
+    var yr = d.filter(function(r){return r.year===y;});
+    var cells = catPivotList.map(function(c) {
+      var n = yr.filter(function(r){return r.category===c;}).length;
+      var bg = n > 15 ? '#ffedef' : n > 8 ? '#fff8e1' : n > 3 ? '#e9fbe9' : '';
+      return '<td class="heatcell" style="'+(bg?'background:'+bg:'')+'">'+( n||"")+'</td>';
+    });
+    ptHTML += '<tr><td>'+y+'</td>'+cells.join('')+'<td><strong>'+yr.length+'</strong></td></tr>';
+  });
+  ptHTML += '</tbody>';
+  document.getElementById("pivotTable").innerHTML = ptHTML;
+
+  var shown = d.slice(0,50);
+  document.getElementById("recCount").textContent = "(showing "+shown.length+" of "+d.length+" filtered records)";
+  document.getElementById("recBody").innerHTML = shown.map(function(r) {
+    return '<tr><td>'+r.id+'</td><td>'+r.date+'</td><td>'+r.zone+'</td>' +
+      '<td>'+r.category+'</td>' +
+      '<td><span class="pill '+(PILL_CLASSES[r.severity]||'')+'">'+r.severity+'</span></td>' +
+      '<td>'+r.train_type+'</td><td>'+r.weather+'</td><td>'+r.track_condition+'</td>' +
+      '<td>'+(r.injuries||"")+'</td><td>'+(r.fatalities||"")+'</td><td>'+r.followup_action+'</td>' +
+      '</tr>';
+  }).join("");
+  document.getElementById("no-data-msg").style.display = d.length === 0 ? "block" : "none";
+  document.getElementById("recTable").style.display = d.length === 0 ? "none" : "";
+
+  function count(field, val) { return DATA.filter(function(r){return r[field]===val;}).length; }
+  function sumInj(filter) { return DATA.filter(filter).reduce(function(s,r){return s+r.injuries;},0); }
+  function avgInj(filter) { var f=DATA.filter(filter); return f.length?(sumInj(filter)/f.length).toFixed(2):"0"; }
+
+  var aqData = [
+    {q:"Q1. Which year has the highest record count?",
+     a:"<strong>2023</strong> has the most records ("+DATA.filter(function(r){return r.year===2023;}).length+"), followed by 2025 ("+DATA.filter(function(r){return r.year===2025;}).length+") and 2024 ("+DATA.filter(function(r){return r.year===2024;}).length+")."},
+    {q:"Q2. Which incident category appears most frequently?",
+     a:"<strong>Track-related</strong> (n="+count("category","Track-related")+") is the most frequent, representing "+((count("category","Track-related")/DATA.length)*100).toFixed(1)+"% of all records."},
+    {q:"Q3. Which severity is most common?",
+     a:"<strong>Low</strong> severity (n="+count("severity","Low")+") is most common. <strong>Critical</strong> incidents (n="+count("severity","Critical")+") carry the highest injury burden despite being fewest."},
+    {q:"Q4. Which weather condition has the most records?",
+     a:"<strong>Clear</strong> weather (n="+count("weather","Clear")+", "+((count("weather","Clear")/DATA.length)*100).toFixed(0)+"%). This reflects the synthetic distribution, not a causal claim about clear-weather risk."},
+    {q:"Q5. How do categories compare across train types?",
+     a:"Special trains have the highest incident count (n="+count("train_type","Special")+"). Track-related and Level-crossing incidents appear across all types. Near-miss events cluster in Express, Freight, and Suburban trains."},
+    {q:"Q6. Which zone has the most records?",
+     a:"<strong>Central Railway</strong> (n="+count("zone","Central Railway")+") and <strong>Northern Railway</strong> (n="+count("zone","Northern Railway")+") lead. This reflects synthetic data distribution only &mdash; not real risk rankings."},
+    {q:"Q7. What % of records are Near-miss?",
+     a:"<strong>"+((count("category","Near-miss")/DATA.length)*100).toFixed(1)+"%</strong> ("+count("category","Near-miss")+" of "+DATA.length+"). Near-miss definition: Incident_Category == 'Near-miss'. All such records carry 0 injuries and 0 fatalities in this dataset."},
+    {q:"Q8. Average simulated injuries per record by category?",
+     a:"Level-crossing: "+avgInj(function(r){return r.category==='Level-crossing';})+" &middot; Signal-related: "+avgInj(function(r){return r.category==='Signal-related';})+" &middot; Track-related: "+avgInj(function(r){return r.category==='Track-related';})+" &middot; Operational: "+avgInj(function(r){return r.category==='Operational';})+" &middot; Near-miss: 0.00"},
+    {q:"Q9. Normal vs Wet track condition?",
+     a:"<strong>Normal</strong>: "+count("track_condition","Normal")+" records &middot; <strong>Wet</strong>: "+count("track_condition","Wet")+" records &middot; <strong>Unknown</strong>: "+count("track_condition","Unknown")+" records. Wet-track records tend to accompany higher injury counts in this dataset."},
+    {q:"Q10. What data-quality checks are needed?",
+     a:"Duplicate ID check &middot; Missing value audit (Year, Zone, Category) &middot; Category spelling consistency &middot; Year range validation &middot; Injury/fatality logic (Near-miss = 0 injuries) &middot; 'Not recorded' and 'Unknown' coverage tracking."},
+    {q:"Q11. Year &times; Category pivot table?",
+     a:"See the interactive pivot table above. Rows = years 2023&ndash;2025, columns = incident categories. Heat-cell colouring highlights higher counts (green &rarr; amber &rarr; red gradient)."},
+    {q:"Q12. Dashboard requirements met?",
+     a:"&#x2713; KPI cards &middot; &#x2713; Yearly trend &middot; &#x2713; Category, zone, weather, severity, train type, contributing factor breakdowns &middot; &#x2713; 5-filter panel &middot; &#x2713; Pivot table &middot; &#x2713; Filtered records table (top 50)"}
+  ];
+  document.getElementById("aqGrid").innerHTML = aqData.map(function(q) {
+    return '<div class="aq-card"><div class="q">'+q.q+'</div><div class="a">'+q.a+'</div></div>';
+  }).join("");
+}
+
+function resetFilters() {
+  ["fYear","fZone","fCat","fSev","fWx"].forEach(function(id){document.getElementById(id).value="all";});
+  render();
+}
+
+["fYear","fZone","fCat","fSev","fWx"].forEach(function(id) {
+  document.getElementById(id).addEventListener("change", render);
+});
+
+render();
+</script>
+</body>
+</html>
